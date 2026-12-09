@@ -105,11 +105,30 @@ const stEl=document.createElement("style");stEl.textContent=CSS;document.head.ap
 const BLANK_SVG=`<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#CED8E2"/><circle cx="20" cy="15" r="7" fill="#F4F7FA"/><path d="M7 37c0-7.5 5.8-12 13-12s13 4.5 13 12" fill="#F4F7FA"/></svg>`;
 const GRP_SVG=`<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#8E9AAF"/><circle cx="15" cy="15" r="5.5" fill="#F4F7FA"/><path d="M5 35c0-5.5 4.5-9.5 10-9.5s10 4 10 9.5" fill="#F4F7FA"/><circle cx="26.5" cy="16" r="4.5" fill="#DCE2EC"/><path d="M19.5 35c.4-4.5 3.6-7.5 7.8-7.5 4.2 0 7.7 3 7.7 7.5" fill="#DCE2EC"/></svg>`;
 
-const [envL,envR]=D.env||["［首尔 实时位置 00:00］","［首尔 你的位置 00:00］"];
+const [envL,envR]=D.env||["［实时位置 00:00］","［你的位置 00:00］"];
 const callCfg=Object.assign({desc:"镜头接通，对方正看着屏幕等你说话。",emo:"calm",spd:"0.87",tts:"",kr:"네, 듣고 있어여.",cn:"「嗯，我在听呢。」"},D.call||{});
 const chipsCfg=D.chips||[];
-const mmCardHtml=NO_TTS?"":`<div class="card-box"><div style="font-size:11.5px;font-weight:800">🎙️ MiniMax 真人语音配置</div><div id="mm-stat" style="font-size:9.5px;color:#1ED760;font-weight:700;margin-top:3px"></div><div class="am-row"><span class="am-lbl">API Key</span><input class="am-inp" id="mm-key" placeholder="粘贴 sk-api-..."></div><div class="am-row"><span class="am-lbl">音色 ID</span><input class="am-inp" id="mm-vid" placeholder="填入 voice_id"><button class="am-save" onclick="saveMM(this)">保存生效</button><button class="am-save" data-emo="calm" data-speed="0.87" data-tts="네, 잘 들려여?" onclick="testMM(this)"><span class="play-dot">🔊试听</span></button></div></div>`;
-const subBannerTxt=NO_TTS?"🟢 点头像看24h快拍 ∣ 点上方✎随时改名":"🟢 点语音听真声 ∣ 点上方✎随时改备注";
+
+/* ★ 升级：全平台万能语音配置舱（支持 MiniMax / BreezeBlue·Fish / OpenAI中转 / ElevenLabs） ★ */
+const mmCardHtml=NO_TTS?"":`<div class="card-box">
+  <div style="font-size:11.5px;font-weight:800">🎙️ 全平台万能真人语音配置 (支持 MiniMax / BreezeBlue / Fish / 各类中转站)</div>
+  <div id="mm-stat" style="font-size:9.5px;color:#1ED760;font-weight:700;margin-top:3px"></div>
+  <div class="am-row"><span class="am-lbl">语音平台</span>
+    <select class="am-inp" id="mm-prov" onchange="onProvChg(this.value)">
+      <option value="auto">🤖 自动识别 (推荐·兼容全平台)</option>
+      <option value="minimax">🎵 MiniMax 官方/海螺 (speech-2.8-hd)</option>
+      <option value="breezeblue">🌊 BreezeBlue 微风蓝 (breezeblue.ai)</option>
+      <option value="fish">🐟 Fish Audio 官方 (api.fish.audio)</option>
+      <option value="openai">⚡ OpenAI / 硅基流动 / 万能中转站</option>
+      <option value="elevenlabs">🎙️ ElevenLabs 海外原声</option>
+    </select>
+  </div>
+  <div class="am-row"><span class="am-lbl">接口网址</span><input class="am-inp" id="mm-ep" placeholder="选填：自定义中转站网址 (默认自动匹配)"></div>
+  <div class="am-row"><span class="am-lbl">API Key</span><input class="am-inp" id="mm-key" placeholder="粘贴对应平台的 API Key / Token..."></div>
+  <div class="am-row"><span class="am-lbl">音色 ID</span><input class="am-inp" id="mm-vid" placeholder="填入 voice_id / reference_id"><button class="am-save" onclick="saveMM(this)">保存生效</button><button class="am-save" data-emo="calm" data-speed="0.88" data-tts="네, 목소리 잘 들려여?" onclick="testMM(this)"><span class="play-dot">🔊试听</span></button></div>
+</div>`;
+
+const subBannerTxt=NO_TTS?"🟢 点头像看24h快拍 ∣ 点上方✎随时改名":"🟢 点语音听真声(支持多平台) ∣ 点上方✎改备注";
 const callVoiceHtml=NO_TTS?`<div style="margin-top:8px;padding:8px;background:rgba(254,229,0,.14);border-radius:9px;border:.5px solid rgba(254,229,0,.45)"><div><b>“${callCfg.kr}”</b></div><div style="font-size:10px;color:#CCC;margin-top:3px">${callCfg.cn}</div></div>`:`<div id="cm-voice-box" onclick="playMMVoice(this)" data-emo="${callCfg.emo}" data-speed="${callCfg.spd}" data-tts="${callCfg.tts||callCfg.kr}" style="margin-top:8px;padding:8px;background:rgba(254,229,0,.14);border-radius:9px;cursor:pointer;border:.5px solid rgba(254,229,0,.45)"><div style="display:flex;align-items:center;gap:6px"><span class="play-dot" style="background:#FEE500;color:#191919;padding:1px 6px;border-radius:8px;font-size:9.5px;font-weight:900">▶ 听原声</span><b>“${callCfg.kr}”</b></div><div style="font-size:10px;color:#CCC;margin-top:3px">${callCfg.cn}</div></div>`;
 
 document.body.insertAdjacentHTML("beforeend",`
@@ -123,10 +142,10 @@ document.body.insertAdjacentHTML("beforeend",`
     ${mmCardHtml}
     <div class="wallet"><div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800"><span>💬pay 내 지갑 (我的钱包)</span><span>实时余额</span></div><div class="w-bal" id="w-bal-txt">₩ 970,000</div><div style="display:flex;gap:6px"><button class="w-btn" onclick="switchView('view-room',2)">返回聊天室</button><button class="w-btn" onclick="topUpWallet()">+ 零花钱充值</button></div></div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800"><span>🎁 선물하기 (送礼进当前会话)</span><span id="g-tgt" style="font-size:9.5px;color:var(--lmeta)"></span></div><div class="gs-grid">
-      <div class="gs-it"><b style="font-size:10.5px">☕ 冰美式双杯券</b><span style="font-size:9.5px;color:var(--lmeta)">₩ 9,800</span><button class="gs-buy" onclick="sendGift('特浓冰美式双杯券',9800)">赠送</button></div>
-      <div class="gs-it"><b style="font-size:10.5px">🍊 济州砂糖橘礼盒</b><span style="font-size:9.5px;color:var(--lmeta)">₩ 28,000</span><button class="gs-buy" onclick="sendGift('济州清甜砂糖橘礼盒',28000)">赠送</button></div>
-      <div class="gs-it"><b style="font-size:10.5px">🧴 雪松护手霜</b><span style="font-size:9.5px;color:var(--lmeta)">₩ 45,000</span><button class="gs-buy" onclick="sendGift('雪松木质调护手霜',45000)">赠送</button></div>
-      <div class="gs-it"><b style="font-size:10.5px">🥩 汉南洞羊肉串券</b><span style="font-size:9.5px;color:var(--lmeta)">₩ 68,000</span><button class="gs-buy" onclick="sendGift('汉南洞深夜羊肉串券',68000)">赠送</button></div>
+      <div class="gs-it"><b style="font-size:10.5px">☕ 冰美式双杯券</b><span style="font-size:9.5px;color:var(--lmeta)">9,800</span><button class="gs-buy" onclick="sendGift('特浓冰美式双杯券',9800)">赠送</button></div>
+      <div class="gs-it"><b style="font-size:10.5px">🍊 济州砂糖橘礼盒</b><span style="font-size:9.5px;color:var(--lmeta)">28,000</span><button class="gs-buy" onclick="sendGift('清甜砂糖橘礼盒',28000)">赠送</button></div>
+      <div class="gs-it"><b style="font-size:10.5px">🧴 雪松护手霜</b><span style="font-size:9.5px;color:var(--lmeta)">45,000</span><button class="gs-buy" onclick="sendGift('雪松木质调护手霜',45000)">赠送</button></div>
+      <div class="gs-it"><b style="font-size:10.5px">🥩 深夜双人料理券</b><span style="font-size:9.5px;color:var(--lmeta)">68,000</span><button class="gs-buy" onclick="sendGift('深夜双人私房料理券',68000)">赠送</button></div>
     </div></div>
     <div class="card-box"><div style="font-size:11.5px;font-weight:800">🖼️ 常驻角色备注名 & 头像直链自由换绑中心</div><div style="font-size:9.5px;color:var(--lmeta);margin-top:2px">男主直链可随时换新(清空则显默认空白头像)；剧情临时路人自动配空白头像免配置</div><div class="am-sec">✦ 我的主页、★主角(男主) 与 重要亲友槽</div><div id="box-fam"></div><div class="am-sec">✦ 3 个常驻自定义重要配角槽</div><div id="box-cust"></div><div class="am-sec">✦ 队友扩展槽 (剧情网聊解锁后显示)</div><div id="box-bts"></div></div>
   </div>
@@ -160,7 +179,7 @@ document.body.insertAdjacentHTML("beforeend",`
 <div class="modal-mask" id="nick-modal" onclick="this.classList.remove('open')"><div class="rd-sheet" onclick="event.stopPropagation()">
   <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px"><span id="nm-title">✎ 修改专属备注名</span><span style="cursor:pointer" onclick="document.getElementById('nick-modal').classList.remove('open')">✕</span></div>
   <div style="font-size:10px;color:var(--lmeta);margin-top:4px" id="nm-desc">修改后立即生效，并自动记入回执同步给下一轮 AI！</div>
-  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px" id="nm-presets"><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='我家猫猫PD 🐾'">我家猫猫PD 🐾</span><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='老公 🖤'">老公 🖤</span><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='嘴硬心软闵先生'">嘴硬心软闵先生</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px" id="nm-presets"><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='我家猫猫PD 🐾'">我家猫猫PD 🐾</span><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='老公 🖤'">老公 🖤</span><span class="gate-chip unlocked" onclick="document.getElementById('nm-inp').value='哥哥 ✨'">哥哥 ✨</span></div>
   <input type="text" id="nm-inp" class="am-inp" style="width:100%;padding:9px 11px;font-size:13px;margin-top:8px" placeholder="输入你想要的任意备注或群名..." onkeydown="if(event.key==='Enter')confirmNickModal()">
   <button class="sb-btn fast" style="width:100%;padding:9px 0;font-size:12px;margin-top:10px" onclick="confirmNickModal()">✓ 确认保存并同步回执</button>
 </div></div>
@@ -184,9 +203,9 @@ document.body.insertAdjacentHTML("beforeend",`
 </div></div>`);
 
 const $=id=>document.getElementById(id),IB="https://yourimageshare.com/ib/";
-const DEF_AVA={user_profile:"",suga:IB+"7mJQqTombN.jpg",rm:IB+"jloJ3cJDc8.jpg",jin:IB+"WqQiuodDdc.jpg",jhope:IB+"tKOpwcPwsZ.jpg",v:IB+"Jmpnq41c2q.jpg",jimin:IB+"QBBU2DJlsh.jpg",jk:IB+"BW8V5FgvxM.jpg",bestie:"",mom:"",dad:"",brother:"",sister:"",assistant:"",custom_1:"",custom_2:"",custom_3:""};
+const DEF_AVA={user_profile:"",suga:IB+"7mJQqTombN.jpg",char:"",rm:IB+"jloJ3cJDc8.jpg",jin:IB+"WqQiuodDdc.jpg",jhope:IB+"tKOpwcPwsZ.jpg",v:IB+"Jmpnq41c2q.jpg",jimin:IB+"QBBU2DJlsh.jpg",jk:IB+"BW8V5FgvxM.jpg",bestie:"",mom:"",dad:"",brother:"",sister:"",assistant:"",custom_1:"",custom_2:"",custom_3:""};
 let AVAS=Object.assign({},DEF_AVA),userAvas={},manualUnlocks={},customNames={};
-let MM_CFG={voiceId:"",apiKey:"",model:"speech-2.8-hd"},tstTm=null;
+let MM_CFG={voiceId:"",apiKey:"",prov:"auto",ep:"",model:"speech-2.8-hd"},tstTm=null;
 
 window.showToast=function(msg){const el=$("k-toast");if(!el)return;el.textContent=msg;el.classList.add("show");clearTimeout(tstTm);tstTm=setTimeout(()=>el.classList.remove("show"),2300)};
 
@@ -202,8 +221,9 @@ $("rd-chips").innerHTML=chipsCfg.map(pair=>{const [l,a]=pair;return`<span class=
 function mkRole(id,un,rel,nm,isPreset){
   return{id,unlocked:un,relation:rel,avaKey:id,origName:nm,name:nm,story24h:"📸 暂无最新24h快拍",unread:0,time:"",msgs:[],feed:null,isPreset:!!isPreset,group:false,members:0,notice:""};
 }
+const mainId=(D.roles&&D.roles.char&&!D.roles.suga)?"char":"suga";
 const REG={
-  suga:mkRole("suga",true,"特别置顶 ★","민윤기 (SUGA)",1),
+  [mainId]:mkRole(mainId,true,"特别置顶 ★",mainId==="char"?"他":"민윤기 (SUGA)",1),
   bestie:mkRole("bestie",false,"闺蜜好友","절친 (闺蜜)",1),
   mom:mkRole("mom",false,"家人·妈妈","엄마 (妈妈)",1),
   dad:mkRole("dad",false,"家人·爸爸","아빠 (爸爸)",1),
@@ -220,14 +240,15 @@ const REG={
   v:mkRole("v",false,"队友","김태형 (V)",1),
   jk:mkRole("jk",false,"队友","전정국 (Jung Kook)",1)
 };
+if(!REG[curR])curR=mainId;
 
 try{
-  let s=(window.top&&window.top.__KKT_V17)||JSON.parse(localStorage.getItem("__KKT_V17")||"null");
+  let s=(window.top&&window.top.__KKT_V18)||JSON.parse(localStorage.getItem("__KKT_V18")||"null");
   if(s){
     if(s.userAvas){userAvas=s.userAvas;Object.keys(userAvas).forEach(k=>{if(typeof userAvas[k]==="string")AVAS[k]=userAvas[k]})}
     if(s.manualUnlocks)manualUnlocks=s.manualUnlocks;
     if(s.customNames){customNames=s.customNames;Object.keys(customNames).forEach(k=>{if(REG[k]&&customNames[k])REG[k].name=customNames[k]})}
-    if(s.mm&&s.mm.apiKey){MM_CFG.apiKey=s.mm.apiKey;MM_CFG.voiceId=s.mm.voiceId||""}
+    if(s.mm&&s.mm.apiKey){MM_CFG=Object.assign(MM_CFG,s.mm)}
     if(s.w)WALLET=s.w;if(s.logs)LOGS=s.logs;if(typeof s.th==="number")curTheme=s.th;
     if(s.sig&&!D.status)$("u-st-txt").textContent=s.sig;
     if(s.rels)Object.keys(s.rels).forEach(k=>{if(REG[k]&&s.rels[k])REG[k].relation=s.rels[k]});
@@ -255,41 +276,58 @@ if(D.roles){
   });
 }
 
+/* 支持 mm: ["音色ID", "API_Key", "可选:平台名或自定义接口URL"] */
 if(Array.isArray(D.mm)){
-  const [dVid,dKey]=D.mm,ck=String(dKey||"").replace(/\s+/g,""),cv=String(dVid||"").replace(/\s+/g,"");
-  if(ck&&!ck.includes("填入")&&cv&&!cv.includes("填入")){MM_CFG.apiKey=ck;MM_CFG.voiceId=cv}
+  const [dVid,dKey,dProv]=D.mm,ck=String(dKey||"").replace(/\s+/g,""),cv=String(dVid||"").replace(/\s+/g,""),cp=String(dProv||"").trim();
+  if(ck&&!ck.includes("填入")&&cv&&!cv.includes("填入")){
+    MM_CFG.apiKey=ck;MM_CFG.voiceId=cv;
+    if(cp&&!cp.includes("填入")){
+      if(cp.startsWith("http")){MM_CFG.ep=cp;MM_CFG.prov=cp.includes("breezeblue")?"breezeblue":cp.includes("fish.audio")?"fish":"openai"}
+      else MM_CFG.prov=cp.toLowerCase();
+    }
+  }
 }
 
 function saveS(){
   const rels={};Object.keys(REG).forEach(k=>{if(REG[k].isPreset)rels[k]=REG[k].relation});
-  const p={userAvas,manualUnlocks,customNames,rels,mm:{apiKey:MM_CFG.apiKey,voiceId:MM_CFG.voiceId},w:WALLET,logs:LOGS,th:curTheme,sig:$("u-st-txt").textContent};
-  try{if(window.top)window.top.__KKT_V17=p}catch(e){}
-  try{localStorage.setItem("__KKT_V17",JSON.stringify(p))}catch(e){}
+  const p={userAvas,manualUnlocks,customNames,rels,mm:MM_CFG,w:WALLET,logs:LOGS,th:curTheme,sig:$("u-st-txt").textContent};
+  try{if(window.top)window.top.__KKT_V18=p}catch(e){}
+  try{localStorage.setItem("__KKT_V18",JSON.stringify(p))}catch(e){}
 }
 window.resetCache=function(){
   userAvas={};manualUnlocks={};customNames={};LOGS=[];
-  try{if(window.top)delete window.top.__KKT_V17;localStorage.removeItem("__KKT_V17")}catch(e){}
+  try{if(window.top)delete window.top.__KKT_V18;localStorage.removeItem("__KKT_V18")}catch(e){}
   AVAS=Object.assign({},DEF_AVA);window.refreshHome();window.renderAll();updBar();
-  window.showToast("🔄 已清空本机缓存，头像与列表已恢复当前剧情状态");
+  window.showToast("🔄 已清空本机缓存，恢复当前剧情初始状态");
 };
 const avaHtml=(k,isGrp)=>AVAS[k]?`<img src="${AVAS[k]}">`:(isGrp?GRP_SVG:BLANK_SVG);
 
+window.onProvChg=function(v){
+  const epInp=$("mm-ep");if(!epInp)return;
+  if(v==="breezeblue"&&!epInp.value)epInp.value="https://breezeblue.ai";
+  else if(v==="fish"&&!epInp.value)epInp.value="https://api.fish.audio";
+};
 function updMMStat(){
   const st=$("mm-stat");if(!st)return;
   st.style.color=(MM_CFG.apiKey&&MM_CFG.voiceId)?"#1ED760":"var(--lmeta)";
-  st.textContent=(MM_CFG.apiKey&&MM_CFG.voiceId)?"✅ 当前状态：真人音色已就绪":"⚪ 当前状态：未填密钥（可在此粘贴激活，或发给AI自动代填）";
+  st.textContent=(MM_CFG.apiKey&&MM_CFG.voiceId)?`✅ 语音已就绪 [${MM_CFG.prov.toUpperCase()}]（支持回执永久同步）`:"⚪ 未填语音密钥（支持MiniMax/BreezeBlue/Fish/各类中转站）";
 }
 window.saveMM=function(btn){
   if(!$("mm-key"))return;
-  MM_CFG.apiKey=$("mm-key").value.replace(/\s+/g,"");MM_CFG.voiceId=$("mm-vid").value.replace(/\s+/g,"");
+  MM_CFG.prov=$("mm-prov").value||"auto";
+  MM_CFG.ep=$("mm-ep").value.trim();
+  MM_CFG.apiKey=$("mm-key").value.replace(/\s+/g,"");
+  MM_CFG.voiceId=$("mm-vid").value.replace(/\s+/g,"");
   $("mm-key").value=MM_CFG.apiKey;$("mm-vid").value=MM_CFG.voiceId;saveS();updMMStat();
-  if(MM_CFG.apiKey&&MM_CFG.voiceId){if(btn){btn.textContent="✅ 已激活";setTimeout(()=>btn.textContent="保存生效",1800)}window.showToast("✅ 语音密钥已激活")}
-  else window.showToast("⚠️ 请同时填好 API Key 与音色 ID");
+  if(MM_CFG.apiKey&&MM_CFG.voiceId){
+    if(btn){btn.textContent="✅ 已激活";setTimeout(()=>btn.textContent="保存生效",1800)}
+    window.addLog(`【语音配置更新】已设置语音平台为「${MM_CFG.prov}」`+(MM_CFG.ep?`（接口：${MM_CFG.ep}）`:"")+`，音色ID：「${MM_CFG.voiceId}」（请AI后续保持mm数组同步）`);
+    window.showToast("✅ 语音配置已激活！点右侧「🔊试听」即可测试发声");
+  }else window.showToast("⚠️ 请同时填好 API Key 与音色 ID");
 };
 window.testMM=function(btn){
-  if($("mm-key")&&$("mm-key").value.trim())MM_CFG.apiKey=$("mm-key").value.replace(/\s+/g,"");
-  if($("mm-vid")&&$("mm-vid").value.trim())MM_CFG.voiceId=$("mm-vid").value.replace(/\s+/g,"");
-  saveS();updMMStat();window.playMMVoice(btn);
+  if($("mm-key")&&$("mm-key").value.trim())window.saveMM();
+  window.playMMVoice(btn);
 };
 window.setTheme=function(idx){
   curTheme=idx%3;document.body.classList.remove("theme-dark","theme-violet");
@@ -301,7 +339,7 @@ window.setTheme=function(idx){
 };
 window.cycleTheme=function(){window.setTheme(curTheme+1)};
 window.toggleCleanShot=function(b){document.body.classList.toggle("clean-shot");b.textContent=document.body.classList.contains("clean-shot")?"✕恢复":"📸清屏"};
-window.topUpWallet=function(){WALLET+=100000;window.refreshHome();saveS();window.showToast("💰 已充值 ₩100,000")};
+window.topUpWallet=function(){WALLET+=100000;window.refreshHome();saveS();window.showToast("💰 已充值 100,000")};
 window.clearLogs=function(){LOGS=[];updBar();saveS();window.showToast("🗑️ 已清空回执记录")};
 window.addLog=function(s){LOGS.push(s);updBar();saveS()};
 function getRcptTxt(){return LOGS.length?`【KKT 实时交互回执（请AI在下一轮正文与HTML中承接以下互动，并永久保留修改后的备注名与头像直链）】：\n`+LOGS.map((x,i)=>`${i+1}. ${x}`).join("\n"):"【KKT 交互回执】（暂无新操作）"}
@@ -319,7 +357,7 @@ window.openNickModal=function(rKey){
   const k=rKey||curR;if(!REG[k])return;editModalMode="nick";editTargetKey=k;const r=REG[k];
   $("nm-title").textContent=r.group?`✎ 修改群聊名称`:`✎ 修改「${r.origName}」的专属备注`;
   $("nm-desc").textContent="保存后立即生效，并自动写入回执让下一轮 AI 同步使用！";
-  $("nm-presets").style.display=(k==="suga")?"flex":"none";
+  $("nm-presets").style.display=(k===mainId)?"flex":"none";
   $("nm-inp").value=r.name;$("nick-modal").classList.add("open");
 };
 window.openStatusModal=function(){
@@ -334,10 +372,15 @@ window.confirmNickModal=function(){
 };
 
 window.refreshHome=function(){
+  const sym=D.curSym||"₩";
   $("u-home-ava").innerHTML=AVAS.user_profile?`<img src="${AVAS.user_profile}">`:BLANK_SVG;
-  $("w-bal-txt").textContent="₩ "+WALLET.toLocaleString();
-  if($("mm-key"))$("mm-key").value=MM_CFG.apiKey||"";if($("mm-vid"))$("mm-vid").value=MM_CFG.voiceId||"";updMMStat();
-  const fams=["user_profile:我的主页","suga:★主角/男主","bestie:闺蜜好友","mom:妈妈","dad:爸爸","brother:哥哥","sister:姐姐","assistant:工作助理"];
+  $("w-bal-txt").textContent=sym+" "+WALLET.toLocaleString();
+  if($("mm-prov"))$("mm-prov").value=MM_CFG.prov||"auto";
+  if($("mm-ep"))$("mm-ep").value=MM_CFG.ep||"";
+  if($("mm-key"))$("mm-key").value=MM_CFG.apiKey||"";
+  if($("mm-vid"))$("mm-vid").value=MM_CFG.voiceId||"";
+  updMMStat();
+  const fams=[`user_profile:我的主页`,`${mainId}:★主角/男主`,`bestie:闺蜜好友`,`mom:妈妈`,`dad:爸爸`,`brother:哥哥`,`sister:姐姐`,`assistant:工作助理`];
   $("box-fam").innerHTML=fams.map(s=>{
     const [k,lbl]=s.split(":");
     if(k==="user_profile")return`<div class="am-row"><span class="am-lbl">${lbl}</span><input class="am-inp" id="ai-${k}" value="${AVAS[k]||''}" placeholder="我的头像直链(空则空白头像)..."><button class="am-save" onclick="saveRole('${k}',0)">保存</button></div>`;
@@ -353,16 +396,17 @@ window.saveRole=function(k,isC){
     const r=REG[k],nInp=$("rn-"+k);
     if(nInp&&nInp.value.trim()){r.name=nInp.value.trim();customNames[k]=r.name}
     if(isC)r.relation=$("cr-"+k).value.trim()||"好友";
-    if(isC||k==="suga"){r.unlocked=true;manualUnlocks[k]=true;curR=k}
+    if(isC||k===mainId){r.unlocked=true;manualUnlocks[k]=true;curR=k}
     window.addLog(`【角色配置更新】槽位[${k}]备注设为「${r.name}」(${r.relation})，头像直链设为：${u||'默认空白头像'}（请下一轮HTML在roles.${k}.ava与name中同步保留）`);
     window.showToast(`✅ 已保存「${r.name}」配置并记入回执`);
   }
-  saveS();window.refreshHome();window.renderAll();if(k==="suga"||isC)window.openRoom(curR);
+  saveS();window.refreshHome();window.renderAll();if(k===mainId||isC)window.openRoom(curR);
 };
 window.sendGift=function(nm,pr){
+  const sym=D.curSym||"₩";
   if(WALLET<pr)return window.showToast("⚠️ 钱包余额不足，先点上方充值吧！");
-  WALLET-=pr;window.refreshHome();const r=REG[curR],m={type:"my",text:`🎁 [선물하기] 赠送了《${nm}》(₩${pr.toLocaleString()})`,time:"방금"};
-  r.msgs.push(m);window.addLog(`【赠送礼物】花费 ₩${pr.toLocaleString()} 在「${r.name}」会话中送出礼物《${nm}》`);window.openRoom(curR);
+  WALLET-=pr;window.refreshHome();const r=REG[curR],m={type:"my",text:`🎁 [선물하기] 赠送了《${nm}》(${sym}${pr.toLocaleString()})`,time:"방금"};
+  r.msgs.push(m);window.addLog(`【赠送礼物】花费 ${sym}${pr.toLocaleString()} 在「${r.name}」会话中送出礼物《${nm}》`);window.openRoom(curR);
 };
 window.toggleRoleGate=function(id){
   REG[id].unlocked=!REG[id].unlocked;manualUnlocks[id]=REG[id].unlocked;
@@ -376,20 +420,20 @@ window.renderAll=function(){
     tot+=(c.unread||0);const l=[...c.msgs].pop()||{};
     let pv=(l.kr||l.text||"暂无新消息").replace(/<[^>]+>/g,"");
     if(l.type==="st"||l.type==="my_st")pv=`[이모티콘: ${getSt(l.stickerId).name}]`;
-    else if(l.type==="pay")pv=`[송금: ${l.amt}]`;
-    else if(l.type==="voice"||l.type==="my_voice")pv=`[음성메시지 ${l.dur}]`;
+    else if(l.type==="pay")pv=`[转账: ${l.amt}]`;
+    else if(l.type==="voice"||l.type==="my_voice")pv=`[语音消息 ${l.dur}]`;
     if(c.group&&(l.name||l.from)){const sn=l.name||(REG[l.from]&&REG[l.from].name)||"";if(sn)pv=sn.split(" ")[0]+": "+pv}
     return`<div class="c-item" onclick="openRoom('${c.id}')"><div style="display:flex;align-items:center;gap:10px"><div class="k-ava">${avaHtml(c.avaKey,c.group)}</div><div><div class="fn-txt">${c.name}${c.group&&c.members?` <span style="color:var(--lmeta);font-size:11px">(${c.members})</span>`:""} <span class="rel-tag">${c.relation}</span></div><div class="fs-txt">${pv}</div></div></div><div style="text-align:right"><div style="font-size:9px;color:var(--lmeta)">${c.time}</div>${c.unread?`<span class="u-badge">${c.unread}</span>`:`<span style="font-size:8.5px;color:var(--lmeta)">${c.msgs.length?'✓✓ 읽음':''}</span>`}</div></div>`;
   }).join("");
   $("u-tot").textContent=tot||"✓";
   $("top-chips").innerHTML=ul.map(c=>`<div class="st-pill ${c.id===curR?'on':''}" onclick="openRoom('${c.id}')"><div class="st-ring" onclick="event.stopPropagation();openStory('${c.id}')">${avaHtml(c.avaKey,c.group)}</div><span>${c.name}</span></div>`).join("");
   const fds=ul.filter(c=>c.feed);
-  $("feed-box").innerHTML=fds.length?fds.map(c=>{const f=c.feed;return`<div class="card-box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="k-ava sm">${avaHtml(c.avaKey,false)}</div><div><div class="fn-txt">${c.name}</div><div style="font-size:9px;color:var(--lmeta)">${f.time}</div></div></div><div style="padding:8px 10px;background:var(--inp);border-radius:8px;border-left:3px solid var(--acc);font-size:11.5px">${f.kr}<div style="font-size:9.5px;color:var(--ps);margin-top:3px">${f.cn||""}</div></div><div style="margin-top:7px"><button class="kh-btn ${f.liked?'yel':''}" onclick="likeFeed('${c.id}')">${f.liked?'♥ 已赞':'♡ 点赞'} (${f.likes})</button></div></div>`}).join(""):`<div class="card-box" style="text-align:center;color:var(--lmeta);font-size:11px">暂无最新朋友圈动态</div>`;
+  $("feed-box").innerHTML=fds.length?fds.map(c=>{const f=c.feed;return`<div class="card-box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="k-ava sm">${avaHtml(c.avaKey,false)}</div><div><div class="fn-txt">${c.name}</div><div style="font-size:9px;color:var(--lmeta)">${f.time}</div></div></div><div style="padding:8px 10px;background:var(--inp);border-radius:8px;border-left:3px solid var(--acc);font-size:11.5px">${f.kr}${f.cn?`<div style="font-size:9.5px;color:var(--ps);margin-top:3px">${f.cn}</div>`:""}</div><div style="margin-top:7px"><button class="kh-btn ${f.liked?'yel':''}" onclick="likeFeed('${c.id}')">${f.liked?'♥ 已赞':'♡ 点赞'} (${f.likes})</button></div></div>`}).join(""):`<div class="card-box" style="text-align:center;color:var(--lmeta);font-size:11px">暂无最新朋友圈动态</div>`;
 };
 window.likeFeed=function(id){const f=REG[id].feed;if(!f)return;f.liked=!f.liked;f.likes+=f.liked?1:-1;if(f.liked)window.addLog(`【朋友圈点赞】给「${REG[id].name}」动态点了赞`);window.renderAll()};
 
 window.openRoom=function(id){
-  if(!REG[id])id="suga";curR=id;const rm=REG[id];rm.unread=0;
+  if(!REG[id])id=mainId;curR=id;const rm=REG[id];rm.unread=0;
   $("r-title").textContent=rm.name;
   $("r-cnt-tag").textContent=(rm.group&&rm.members)?`(${rm.members})`:"";
   $("g-tgt").textContent=rm.name;
@@ -418,15 +462,14 @@ window.openRoom=function(id){
         bd=NO_TTS?`<div class="voice-bubble peer" onclick="this.classList.toggle('playing')"><div class="vb-top"><div class="vb-play">▶</div><div class="vb-waves"><i style="height:7px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:8px"></i></div><b style="font-size:11px">${m.dur}</b></div><div class="vb-stt">▸ 语音转文字：「${m.stt}」</div></div>`
         :`<div class="voice-bubble peer" onclick="playMMVoice(this)" data-emo="${m.emo||'calm'}" data-speed="${m.spd||'0.87'}" data-tts="${m.tts||''}"><div class="vb-top"><div class="vb-play">▶</div><div class="vb-waves"><i style="height:7px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:8px"></i></div><b style="font-size:11px">${m.dur} (点听真声)</b></div><div class="vb-stt">▸ 语音转文字：「${m.stt}」</div></div>`;
       }
-      else if(m.type==="pay")bd=`<div class="pay-c"><div class="pc-hd"><span>💬 pay 송금</span><span>${m.claimed?'✓ 수령완료':'송금봉투'}</span></div><div class="pc-bd"><b style="font-size:13.5px">${m.amt}</b><div>${m.kr||""}</div><div style="color:var(--ps)">${m.cn||""}</div><div class="pc-btn" onclick="claimPay('${id}',${i})">${m.claimed?'✓✓ 已存入我的钱包':'송금 받기 (点击收款)'}</div></div></div>`;
+      else if(m.type==="pay")bd=`<div class="pay-c"><div class="pc-hd"><span>💬 pay 송금</span><span>${m.claimed?'✓ 수령완료':'송금봉투'}</span></div><div class="pc-bd"><b style="font-size:13.5px">${m.amt}</b><div>${m.kr||""}</div>${m.cn?`<div style="color:var(--ps)">${m.cn}</div>`:""}<div class="pc-btn" onclick="claimPay('${id}',${i})">${m.claimed?'✓✓ 已存入我的钱包':'点击收款'}</div></div></div>`;
       sb.innerHTML+=`<div class="p-row"><div class="k-ava sm" onclick="openStory('${fk||id}')">${sAva}</div><div class="p-col"><div class="p-name" onclick="${fk||!rm.group?`openNickModal('${fk||id}')`:''}"><span>${sName}</span>${sRel?`<span class="rel-tag">${sRel}</span>`:""}</div><div class="b-line">${bd}<div class="m-meta"><span class="rcpt-txt">${rm.group?'':'읽음'}</span><span class="tm-txt">${m.time||""}</span></div></div></div></div>`;
     }
   });
   window.renderAll();window.switchView("view-room",2);sb.scrollTop=sb.scrollHeight;
 };
-window.claimPay=function(id,i){const rm=REG[id],m=rm.msgs[i];if(m.claimed)return;m.claimed=true;WALLET+=(m.raw||150000);window.refreshHome();window.addLog(`【收款回执】领取了「${rm.name}」会话中的转账 ${m.amt}`);window.openRoom(id);window.showToast(`💰 已收款 ${m.amt}`)};
+window.claimPay=function(id,i){const rm=REG[id],m=rm.msgs[i];if(m.claimed)return;m.claimed=true;WALLET+=(m.raw||52000);window.refreshHome();window.addLog(`【收款回执】领取了「${rm.name}」会话中的转账 ${m.amt}`);window.openRoom(id);window.showToast(`💰 已收款 ${m.amt}`)};
 
-/* ★ 修复2：彻底关闭自动假回复 simReply，玩家可连发多条消息攒入回执 ★ */
 window.toggleVPanel=function(){$("st-studio").classList.remove("open");$("v-panel").classList.toggle("open")};
 window.sendVoice=function(){
   const txt=$("v-txt").value.trim();if(!txt)return;
@@ -458,35 +501,81 @@ window.confirmSt=function(){if(!selSt)return;const rm=REG[curR];rm.msgs.push({ty
 window.sendMsg=function(){const inp=$("k-inp");if(!inp.value.trim())return;const rm=REG[curR],tx=inp.value.trim();rm.msgs.push({type:"my",text:tx,time:"방금"});window.addLog(`【发送消息】我在「${rm.name}」发送：“${tx}”`);inp.value="";window.openRoom(curR)};
 window.switchView=function(v,idx){document.querySelectorAll(".k-page").forEach(p=>p.classList.remove("show"));$(v).classList.add("show");document.querySelectorAll(".k-tab").forEach((t,i)=>t.classList.toggle("on",i===idx));if(v==="view-home")window.refreshHome();else window.renderAll()};
 
+/* ★ 全平台万能 TTS 语音合成核心 (MiniMax + BreezeBlue + Fish Audio + OpenAI中转 + ElevenLabs) ★ */
 const mmCache=new Map();let mmAudio=null,mmActEl=null;
 function mmHex2Url(h){const c=h.trim(),l=c.length/2,b=new Uint8Array(l);for(let i=0;i<l;i++)b[i]=parseInt(c.substr(i*2,2),16);return URL.createObjectURL(new Blob([b],{type:"audio/mpeg"}))}
-async function fetchMM(txt,emo="calm",spd=0.87){
-  const k=`${MM_CFG.voiceId}_${emo}_${spd}_${txt}`;if(mmCache.has(k))return mmCache.get(k);
-  for(const ep of["https://api.minimaxi.com/v1/t2a_v2","https://api.minimax.chat/v1/t2a_v2"]){
-    try{
-      const r=await fetch(ep,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+MM_CFG.apiKey},body:JSON.stringify({model:MM_CFG.model,text:txt,stream:false,voice_setting:{voice_id:MM_CFG.voiceId,speed:parseFloat(spd)||0.87,vol:1.0,pitch:0,emotion:emo},audio_setting:{sample_rate:32000,bitrate:128000,format:"mp3",channel:1}})});
-      const d=await r.json();
-      if(d&&d.data&&d.data.audio){const a=d.data.audio,u=a.startsWith("http")?a:(/^[\da-f]+$/i.test(a.slice(0,80))?mmHex2Url(a):"data:audio/mp3;base64,"+a);mmCache.set(k,u);return u}
-    }catch(e){}
+async function parseAudioResp(r){
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const ct=(r.headers.get("content-type")||"").toLowerCase();
+  if(ct.includes("audio")||ct.includes("octet-stream")||ct.includes("mpeg")||ct.includes("wav")){
+    const blob=await r.blob();
+    if(blob.size>100)return URL.createObjectURL(blob);
   }
-  throw new Error("TTS Error");
+  const d=await r.json();
+  const a=(d&&d.data&&d.data.audio)||d.audio||d.audio_url||d.url;
+  if(a){return a.startsWith("http")?a:(/^[\da-f]+$/i.test(a.slice(0,80))?mmHex2Url(a):"data:audio/mp3;base64,"+a)}
+  throw new Error("Invalid Audio");
 }
+async function fetchUniversalTTS(rawTxt,emo="calm",spd=0.87){
+  const cleanTxt=rawTxt.replace(/^\s*,?\s*/,"").trim();
+  const noTagTxt=cleanTxt.replace(/\((sigh|breath|chuckle|cough)\)\s*,?\s*/gi,"").trim()||cleanTxt;
+  const k=`${MM_CFG.prov}_${MM_CFG.voiceId}_${emo}_${spd}_${cleanTxt}`;
+  if(mmCache.has(k))return mmCache.get(k);
+
+  const key=MM_CFG.apiKey,vid=MM_CFG.voiceId,ep=(MM_CFG.ep||"").replace(/\/+$/,"");
+  let prov=MM_CFG.prov||"auto";
+  if(prov==="auto"){
+    if(ep.includes("breezeblue"))prov="breezeblue";
+    else if(ep.includes("fish.audio"))prov="fish";
+    else if(ep.includes("elevenlabs"))prov="elevenlabs";
+    else if(key.startsWith("sk-api-")||vid.startsWith("VC_"))prov="minimax";
+    else prov="universal";
+  }
+
+  const tasks=[];
+  if(prov==="minimax"||prov==="universal"){
+    for(const mUrl of["https://api.minimaxi.com/v1/t2a_v2","https://api.minimax.chat/v1/t2a_v2"]){
+      tasks.push(()=>fetch(mUrl,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"speech-2.8-hd",text:cleanTxt,stream:false,voice_setting:{voice_id:vid,speed:parseFloat(spd)||0.87,vol:1.0,pitch:0,emotion:emo},audio_setting:{sample_rate:32000,bitrate:128000,format:"mp3",channel:1}})}).then(parseAudioResp));
+    }
+  }
+  if(prov==="breezeblue"||prov==="fish"||prov==="universal"){
+    const bases=ep?[ep]:["https://api.breezeblue.ai","https://breezeblue.ai/api","https://breezeblue.ai","https://api.fish.audio"];
+    for(const b of bases){
+      tasks.push(()=>fetch(b+"/v1/tts",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({text:noTagTxt,reference_id:vid,voice_id:vid,format:"mp3"})}).then(parseAudioResp));
+      tasks.push(()=>fetch(b+"/v1/audio/speech",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"tts-1",input:noTagTxt,voice:vid,response_format:"mp3",speed:parseFloat(spd)||0.92})}).then(parseAudioResp));
+    }
+  }
+  if(prov==="openai"||prov==="universal"){
+    const oUrl=ep?(ep.endsWith("/audio/speech")?ep:ep.endsWith("/v1")?ep+"/audio/speech":ep+"/v1/audio/speech"):"https://api.openai.com/v1/audio/speech";
+    tasks.push(()=>fetch(oUrl,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"tts-1",input:noTagTxt,voice:vid,response_format:"mp3",speed:parseFloat(spd)||0.92})}).then(parseAudioResp));
+  }
+  if(prov==="elevenlabs"||prov==="universal"){
+    const eUrl=`https://api.elevenlabs.io/v1/text-to-speech/${vid}`;
+    tasks.push(()=>fetch(eUrl,{method:"POST",headers:{"Content-Type":"application/json","xi-api-key":key},body:JSON.stringify({text:noTagTxt,model_id:"eleven_multilingual_v2"})}).then(parseAudioResp));
+  }
+
+  for(const fn of tasks){
+    try{const u=await fn();if(u){mmCache.set(k,u);return u}}catch(e){}
+  }
+  throw new Error("All TTS endpoints failed");
+}
+
 window.stopMMVoice=function(){
   if(mmAudio){try{mmAudio.pause();mmAudio.currentTime=0}catch(e){}mmAudio=null}
   if(mmActEl){mmActEl.classList.remove("playing");const dot=mmActEl.querySelector(".vb-play,.play-dot");if(dot&&dot.dataset.o)dot.textContent=dot.dataset.o;mmActEl.style.opacity="1";mmActEl=null}
 };
 window.playMMVoice=async function(el){
   if(!el||NO_TTS){if(el)el.classList.toggle("playing");return}
-  if(!MM_CFG.apiKey||!MM_CFG.voiceId){el.classList.toggle("playing");window.showToast("💡 尚未配语音Key：请点左下角「마이홈」粘贴或发给AI自动代填");return}
+  if(!MM_CFG.apiKey||!MM_CFG.voiceId){el.classList.toggle("playing");window.showToast("💡 尚未配语音Key：请点左下角「마이홈」选择平台并填入Key与音色ID");return}
   const txt=el.getAttribute("data-tts");if(!txt)return;
   if(mmActEl===el&&mmAudio&&!mmAudio.paused){window.stopMMVoice();return}
   window.stopMMVoice();mmActEl=el;
   const dot=el.querySelector(".vb-play,.play-dot");if(dot){if(!dot.dataset.o)dot.dataset.o=dot.textContent;dot.textContent="•••"}else el.style.opacity="0.75";
   try{
-    const u=await fetchMM(txt,el.getAttribute("data-emo")||"calm",el.getAttribute("data-speed")||"0.87");
+    const u=await fetchUniversalTTS(txt,el.getAttribute("data-emo")||"calm",el.getAttribute("data-speed")||"0.87");
     if(mmActEl!==el)return;if(dot)dot.textContent="❚❚";el.classList.add("playing");el.style.opacity="1";
     mmAudio=new Audio(u);mmAudio.playbackRate=1.0;mmAudio.onended=window.stopMMVoice;await mmAudio.play();
-  }catch(e){window.stopMMVoice();window.showToast("⚠️ 语音请求失败，请检查 Key 或网络")}
+  }catch(e){window.stopMMVoice();window.showToast("⚠️ 语音请求失败，请检查所选平台、API Key 或接口地址")}
 };
 
 window.setTheme(curTheme);window.refreshHome();updBar();window.openRoom(curR);
